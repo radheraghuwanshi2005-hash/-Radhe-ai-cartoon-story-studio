@@ -1,0 +1,132 @@
+
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AI Cartoon Story Studio</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#10121c;color:#fff;font-family:Arial,sans-serif}
+header{padding:20px;background:#191d2b;border-bottom:1px solid #34394b}
+header h2{margin:0;color:#a78bfa}
+header p{color:#aaa;margin-bottom:0}
+main{max-width:850px;margin:auto;padding:18px}
+.card{background:#1b2030;border:1px solid #34394b;border-radius:15px;padding:18px;margin-bottom:16px}
+h3{margin-top:0;color:#c4b5fd}
+label{display:block;margin:14px 0 7px;color:#ddd}
+input,textarea,select{width:100%;padding:13px;border-radius:9px;border:1px solid #454b60;background:#111522;color:white;font-size:15px}
+textarea{min-height:130px;resize:vertical}
+button{padding:13px 18px;border:0;border-radius:9px;background:#8056e8;color:white;font-weight:bold;font-size:15px;margin-top:15px;cursor:pointer}
+button.secondary{background:#34394b}
+.row{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.scene{padding:13px;margin:10px 0;background:#111522;border-radius:10px;border:1px solid #34394b}
+.small{font-size:13px;color:#aaa}
+#status{color:#a7f3d0;margin-top:12px}
+@media(max-width:550px){.row{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<header>
+<h2>🎬 AI Cartoon Story Studio</h2>
+<p>अपनी कहानी से 2D और 3D Cartoon Video की तैयारी करें</p>
+</header>
+<main>
+<div class="card">
+<h3>✨ नया वीडियो प्रोजेक्ट</h3>
+<label>Project का नाम</label>
+<input id="project" placeholder="मेरी नई कहानी">
+<label>अपनी पूरी कहानी लिखें</label>
+<textarea id="story" placeholder="यहाँ अपनी कहानी लिखें..."></textarea>
+<div class="row">
+<div>
+<label>Video Style</label>
+<select id="style">
+<option>3D Cartoon</option>
+<option>2D Cartoon</option>
+</select>
+</div>
+<div>
+<label>Language</label>
+<select id="language">
+<option>Hindi</option>
+<option>English</option>
+</select>
+</div>
+<div>
+<label>Video Duration</label>
+<select id="duration">
+<option>10 Minutes</option>
+<option>12 Minutes</option>
+<option>15 Minutes</option>
+</select>
+</div>
+<div>
+<label>Video Format</label>
+<select id="format">
+<option>16:9 YouTube</option>
+<option>9:16 Shorts</option>
+<option>1:1 Square</option>
+</select>
+</div>
+</div>
+<button onclick="makeScenes()">Generate Story Scenes</button>
+<p id="status"></p>
+</div>
+<div class="card">
+<h3>🎭 Character & Scene Planner</h3>
+<div id="results" class="small">तुम्हारी कहानी के Scenes यहाँ दिखाई देंगे।</div>
+<button class="secondary" onclick="saveProject()">Save Project</button>
+<button class="secondary" onclick="downloadScenes()">Download Scene Plan</button>
+</div>
+<div class="card">
+<h3>📁 My Projects</h3>
+<div id="saved" class="small">अभी कोई Project सेव नहीं है।</div>
+</div>
+<div class="card">
+<h3>🚀 आगे आने वाले फीचर्स</h3>
+<p>Character Reference Images</p>
+<p>Natural Hindi & English AI Voices</p>
+<p>2D & 3D AI Video Generation</p>
+<p>Automatic Video Editing</p>
+<p>1080p MP4 Export</p>
+<p class="small">इन फीचर्स के लिए आगे वास्तविक AI मॉडल और वीडियो सेवाएँ जोड़नी होंगी।</p>
+</div>
+</main>
+<script>
+let currentScenes=[];
+function makeScenes(){
+let story=document.getElementById('story').value.trim();
+if(!story){alert('पहले अपनी कहानी लिखें।');return}
+let parts=story.split(/[।!?\n]+/).map(x=>x.trim()).filter(x=>x.length>0);
+if(parts.length===0){alert('कहानी में कुछ और लिखें।');return}
+currentScenes=parts.map((text,i)=>({number:i+1,text}));
+document.getElementById('results').innerHTML=currentScenes.map(s=>
+`<div class="scene"><b>Scene ${s.number}</b><p>${escapeHTML(s.text)}</p><span class="small">${document.getElementById('style').value} · ${document.getElementById('language').value}</span></div>`
+).join('');
+document.getElementById('status').textContent=currentScenes.length+' Scenes तैयार हुए। यह शुरुआती Story Planner है।';
+}
+function escapeHTML(s){
+return s.replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+}
+function saveProject(){
+if(!currentScenes.length){alert('पहले Generate Story Scenes दबाएँ।');return}
+let p={name:document.getElementById('project').value||'Untitled Project',style:document.getElementById('style').value,language:document.getElementById('language').value,scenes:currentScenes};
+let all=JSON.parse(localStorage.getItem('cartoonProjects')||'[]');
+all.push(p);localStorage.setItem('cartoonProjects',JSON.stringify(all));showSaved();
+alert('Project इस ब्राउज़र में सेव हो गया।');
+}
+function showSaved(){
+let all=JSON.parse(localStorage.getItem('cartoonProjects')||'[]');
+document.getElementById('saved').innerHTML=all.length?all.map(p=>'<div class="scene"><b>'+escapeHTML(p.name)+'</b><p>'+p.scenes.length+' Scenes · '+p.style+'</p></div>').join(''):'अभी कोई Project सेव नहीं है।';
+}
+function downloadScenes(){
+if(!currentScenes.length){alert('पहले कहानी के Scenes बनाएं।');return}
+let text=currentScenes.map(s=>'SCENE '+s.number+'\n'+s.text).join('\n\n');
+let blob=new Blob([text],{type:'text/plain'});
+let a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='story-scenes.txt';a.click();URL.revokeObjectURL(a.href);
+}
+showSaved();
+</script>
+</body>
+</html>
