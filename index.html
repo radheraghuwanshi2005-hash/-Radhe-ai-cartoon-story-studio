@@ -204,5 +204,35 @@ function downloadScenes() {
   URL.revokeObjectURL(url);
 }
 </script>
+
+<section id="ai-story-engine" style="padding:20px;background:#17172b;color:white;border-radius:14px;margin:20px 0;">
+  <h2>🎬 AI Story Engine</h2>
+  <p>अपनी कहानी लिखें और Scene Plan तैयार करें।</p>
+  <textarea id="aiStoryInput" placeholder="यहाँ अपनी कहानी लिखें..." style="width:100%;min-height:130px;padding:12px;border-radius:8px;"></textarea>
+  <button onclick="createFreeStoryPlan()" style="padding:12px 20px;margin-top:12px;border:0;border-radius:8px;background:#8b5cf6;color:white;">Generate Story Plan</button>
+  <pre id="aiStoryOutput" style="white-space:pre-wrap;overflow-wrap:anywhere;margin-top:15px;"></pre>
+</section>
+
+<script>
+function createFreeStoryPlan() {
+  const story = document.getElementById("aiStoryInput").value.trim();
+  const output = document.getElementById("aiStoryOutput");
+
+  if (!story) {
+    output.textContent = "पहले अपनी कहानी लिखें।";
+    return;
+  }
+
+  const sentences = story.match(/[^।.!?]+[।.!?]?/g) || [story];
+  const scenes = sentences.filter(s => s.trim()).map((s, i) =>
+    `SCENE ${i + 1}\n${s.trim()}\nVisual: कहानी के अनुसार कार्टून दृश्य\nCharacter consistency: किरदार का रूप एक जैसा रखें\n`
+  );
+
+  output.textContent =
+    "AI STORY PLAN\n\n" +
+    "CHARACTER & LOCATION NOTES\nकहानी के पात्र और स्थान नीचे दिए गए दृश्यों के अनुसार रखें।\n\n" +
+    scenes.join("\n");
+}
+</script>
 </body>
 </html>
