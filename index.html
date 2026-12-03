@@ -299,5 +299,73 @@ function showCharacters() {
 
 showCharacters();
 </script>
+
+<section style="padding:20px;background:#20203a;color:white;border-radius:14px;margin:20px 0;">
+  <h2>🌍 Location Consistency Studio</h2>
+  <input id="locName" placeholder="Location Name" style="width:100%;padding:12px;margin:6px 0;">
+  <input id="locType" placeholder="Village / City / Forest / House" style="width:100%;padding:12px;margin:6px 0;">
+  <input id="locLook" placeholder="Background and Appearance" style="width:100%;padding:12px;margin:6px 0;">
+  <input id="locColors" placeholder="Main Colors" style="width:100%;padding:12px;margin:6px 0;">
+  <input id="locWeather" placeholder="Weather and Time" style="width:100%;padding:12px;margin:6px 0;">
+  <button onclick="saveStoryLocation()" style="padding:12px;background:#8b5cf6;color:white;border:0;border-radius:8px;">Save Location</button>
+  <div id="locationList" style="margin-top:15px;"></div>
+</section>
+
+<script>
+function getStoryLocations() {
+  return JSON.parse(localStorage.getItem("storyLocations") || "[]");
+}
+
+function saveStoryLocation() {
+  const name = document.getElementById("locName").value.trim();
+  if (!name) {
+    alert("Location name is required!");
+    return;
+  }
+
+  const location = {
+    name,
+    type: document.getElementById("locType").value.trim(),
+    look: document.getElementById("locLook").value.trim(),
+    colors: document.getElementById("locColors").value.trim(),
+    weather: document.getElementById("locWeather").value.trim()
+  };
+
+  const locations = getStoryLocations();
+  locations.push(location);
+  localStorage.setItem("storyLocations", JSON.stringify(locations));
+
+  ["locName","locType","locLook","locColors","locWeather"].forEach(id => {
+    document.getElementById(id).value = "";
+  });
+  showStoryLocations();
+}
+
+function showStoryLocations() {
+  const list = document.getElementById("locationList");
+  list.innerHTML = "";
+
+  getStoryLocations().forEach((loc, i) => {
+    const card = document.createElement("div");
+    card.style.cssText = "background:#30304d;padding:12px;margin:8px 0;border-radius:8px;";
+    const heading = document.createElement("h3");
+    heading.textContent = loc.name;
+    const details = document.createElement("p");
+    details.textContent = "Type: " + loc.type + " | Background: " + loc.look + " | Colors: " + loc.colors + " | Weather: " + loc.weather;
+    const remove = document.createElement("button");
+    remove.textContent = "Delete";
+    remove.onclick = () => {
+      const locations = getStoryLocations();
+      locations.splice(i, 1);
+      localStorage.setItem("storyLocations", JSON.stringify(locations));
+      showStoryLocations();
+    };
+    card.append(heading, details, remove);
+    list.appendChild(card);
+  });
+}
+
+showStoryLocations();
+</script>
 </body>
 </html>
