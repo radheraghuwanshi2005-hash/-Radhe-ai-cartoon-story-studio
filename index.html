@@ -367,5 +367,114 @@ function showStoryLocations() {
 
 showStoryLocations();
 </script>
+
+<section style="padding:20px;background:#20203a;color:white;border-radius:14px;margin:20px 0;">
+  <h2>🎙️ Hindi Voice Studio</h2>
+
+  <textarea id="voiceText" placeholder="यहाँ अपना डायलॉग लिखें..." style="width:100%;min-height:110px;padding:12px;border-radius:8px;"></textarea>
+
+  <label>Language</label>
+  <select id="voiceLang" style="width:100%;padding:12px;margin:8px 0;">
+    <option value="hi-IN">Hindi</option>
+    <option value="en-US">English</option>
+  </select>
+
+  <label>Emotion</label>
+  <select id="voiceEmotion" style="width:100%;padding:12px;margin:8px 0;">
+    <option value="normal">Normal</option>
+    <option value="happy">Happy</option>
+    <option value="sad">Sad</option>
+    <option value="fear">Scary / Fear</option>
+    <option value="angry">Angry</option>
+  </select>
+
+  <label>Available Voice</label>
+  <select id="voiceChoice" style="width:100%;padding:12px;margin:8px 0;"></select>
+
+  <button onclick="playStoryVoice()" style="padding:12px;background:#8b5cf6;color:white;border:0;border-radius:8px;width:100%;margin-top:10px;">▶ Play Voice</button>
+
+  <button onclick="stopStoryVoice()" style="padding:12px;background:#dc4545;color:white;border:0;border-radius:8px;width:100%;margin-top:8px;">■ Stop Voice</button>
+
+  <p id="voiceStatus">Voice Studio Ready</p>
+</section>
+
+<script>
+let storyVoices = [];
+
+function loadStoryVoices() {
+  if (!("speechSynthesis" in window)) {
+    document.getElementById("voiceStatus").textContent =
+      "Your browser does not support voice playback.";
+    return;
+  }
+
+  storyVoices = speechSynthesis.getVoices();
+  const select = document.getElementById("voiceChoice");
+  select.innerHTML = "";
+
+  storyVoices.forEach((voice, index) => {
+    const option = document.createElement("option");
+    option.value = index;
+    option.textContent = voice.name + " (" + voice.lang + ")";
+    select.appendChild(option);
+  });
+}
+
+if ("speechSynthesis" in window) {
+  loadStoryVoices();
+  speechSynthesis.onvoiceschanged = loadStoryVoices;
+}
+
+function playStoryVoice() {
+  const text = document.getElementById("voiceText").value.trim();
+  const lang = document.getElementById("voiceLang").value;
+  const emotion = document.getElementById("voiceEmotion").value;
+  const voiceIndex = document.getElementById("voiceChoice").value;
+  const status = document.getElementById("voiceStatus");
+
+  if (!text) {
+    status.textContent = "Please write a dialogue first.";
+    return;
+  }
+
+  if (!("speechSynthesis" in window)) {
+    status.textContent = "Voice playback is not supported.";
+    return;
+  }
+
+  speechSynthesis.cancel();
+
+  const utterance = new SpeechSynthesisUtterance(text);
+  utterance.lang = lang;
+
+  const voice = storyVoices[Number(voiceIndex)];
+  if (voice) utterance.voice = voice;
+
+  const settings = {
+    normal: [1, 1],
+    happy: [1.15, 1.15],
+    sad: [0.85, 0.85],
+    fear: [1.2, 0.9],
+    angry: [1.2, 1.1]
+  };
+
+  const [pitch, rate] = settings[emotion] || settings.normal;
+  utterance.pitch = pitch;
+  utterance.rate = rate;
+
+  utterance.onstart = () => status.textContent = "Playing Voice...";
+  utterance.onend = () => status.textContent = "Voice Finished";
+  utterance.onerror = () => status.textContent = "Voice playback error";
+
+  speechSynthesis.speak(utterance);
+}
+
+function stopStoryVoice() {
+  if ("speechSynthesis" in window) {
+    speechSynthesis.cancel();
+  }
+  document.getElementById("voiceStatus").textContent = "Voice Stopped";
+}
+</script>
 </body>
 </html>
