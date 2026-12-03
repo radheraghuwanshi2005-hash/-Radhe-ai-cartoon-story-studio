@@ -234,5 +234,70 @@ function createFreeStoryPlan() {
     scenes.join("\n");
 }
 </script>
+
+<section style="padding:20px;background:#20203a;color:white;border-radius:14px;margin:20px 0;">
+  <h2>🎭 Character Studio</h2>
+  <input id="charName" placeholder="Character Name" style="width:100%;padding:12px;margin:6px 0;">
+  <input id="charAge" placeholder="Character Age" style="width:100%;padding:12px;margin:6px 0;">
+  <input id="charClothes" placeholder="Clothes Description" style="width:100%;padding:12px;margin:6px 0;">
+  <input id="charLook" placeholder="Face and Appearance" style="width:100%;padding:12px;margin:6px 0;">
+  <input id="charVoice" placeholder="Voice Description" style="width:100%;padding:12px;margin:6px 0;">
+  <button onclick="saveCharacter()" style="padding:12px;background:#8b5cf6;color:white;border:0;border-radius:8px;">Save Character</button>
+  <div id="characterList" style="margin-top:15px;"></div>
+</section>
+
+<script>
+function getCharacters() {
+  return JSON.parse(localStorage.getItem("cartoonCharacters") || "[]");
+}
+
+function saveCharacter() {
+  const name = document.getElementById("charName").value.trim();
+  const age = document.getElementById("charAge").value.trim();
+  const clothes = document.getElementById("charClothes").value.trim();
+  const look = document.getElementById("charLook").value.trim();
+  const voice = document.getElementById("charVoice").value.trim();
+
+  if (!name) {
+    alert("Character name is required!");
+    return;
+  }
+
+  const characters = getCharacters();
+  characters.push({name, age, clothes, look, voice});
+  localStorage.setItem("cartoonCharacters", JSON.stringify(characters));
+
+  ["charName","charAge","charClothes","charLook","charVoice"].forEach(id => {
+    document.getElementById(id).value = "";
+  });
+
+  showCharacters();
+}
+
+function showCharacters() {
+  const list = document.getElementById("characterList");
+  list.innerHTML = "";
+  getCharacters().forEach((c, i) => {
+    const card = document.createElement("div");
+    card.style.cssText = "background:#30304d;padding:12px;margin:8px 0;border-radius:8px;";
+    const heading = document.createElement("h3");
+    heading.textContent = c.name;
+    const details = document.createElement("p");
+    details.textContent = "Age: " + c.age + " | Clothes: " + c.clothes + " | Appearance: " + c.look + " | Voice: " + c.voice;
+    const remove = document.createElement("button");
+    remove.textContent = "Delete";
+    remove.onclick = () => {
+      const chars = getCharacters();
+      chars.splice(i, 1);
+      localStorage.setItem("cartoonCharacters", JSON.stringify(chars));
+      showCharacters();
+    };
+    card.append(heading, details, remove);
+    list.appendChild(card);
+  });
+}
+
+showCharacters();
+</script>
 </body>
 </html>
