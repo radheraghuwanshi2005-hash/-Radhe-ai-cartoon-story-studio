@@ -476,5 +476,84 @@ function stopStoryVoice() {
   document.getElementById("voiceStatus").textContent = "Voice Stopped";
 }
 </script>
+ 
+<section id="auto-scene-director" style="padding:20px;background:#171c2b;color:white;border-radius:14px;margin:20px 0;">
+  <h2>🎬 Automatic Story Scene Director</h2>
+  <p>अपनी कहानी डालो। ऐप सीन, लोकेशन, किरदारों की गतिविधियाँ और भाव पहचानकर प्लान बनाएगा।</p>
+
+  <textarea id="autoStoryInput" placeholder="यहाँ पूरी हिंदी कहानी लिखें..." style="width:100%;min-height:150px;padding:12px;border-radius:8px;"></textarea>
+
+  <button onclick="generateAutoScenes()" style="padding:12px 18px;margin-top:12px;border:0;border-radius:8px;background:#6c63ff;color:white;">
+    कहानी से सीन बनाओ
+  </button>
+
+  <div id="autoSceneResults" style="margin-top:18px;"></div>
+</section>
+
+<script>
+function generateAutoScenes() {
+  const story = document.getElementById("autoStoryInput").value.trim();
+  const output = document.getElementById("autoSceneResults");
+
+  if (!story) {
+    output.innerHTML = "पहले अपनी कहानी लिखें।";
+    return;
+  }
+
+  const lines = story.split(/[।!?]+/).map(x => x.trim()).filter(Boolean);
+
+  const emotionRules = [
+    { name: "डर", words: ["डर", "भूत", "अंधेरा", "चीख", "खौफ", "डरावना", "कांप"] },
+    { name: "दुख", words: ["रोया", "रोने", "दुख", "आँसू", "उदास", "दर्द", "अकेला"] },
+    { name: "खुशी", words: ["खुश", "हँसा", "हँसी", "मुस्कुराया", "खुशी", "मजा"] },
+    { name: "गुस्सा", words: ["गुस्सा", "चिल्लाया", "नाराज", "क्रोधित"] }
+  ];
+
+  const places = ["जंगल", "गाँव", "घर", "कमरा", "स्कूल", "महल", "नदी", "पहाड़", "बाजार"];
+
+  const characters = new Set();
+  const knownNames = ["राजू", "नैना", "दादी", "माँ", "पिता", "मोहन", "सीता"];
+
+  lines.forEach(line => {
+    knownNames.forEach(name => {
+      if (line.includes(name)) characters.add(name);
+    });
+  });
+
+  output.innerHTML = "<h3>तैयार सीन प्लान</h3>";
+
+  lines.forEach((line, index) => {
+    const lower = line.toLowerCase();
+
+    const emotion = emotionRules.find(rule =>
+      rule.words.some(word => lower.includes(word))
+    );
+
+    const place = places.find(p => line.includes(p)) || "पिछली लोकेशन जारी रखें";
+
+    let movement = "किरदार की गतिविधि कहानी के अनुसार तय करें";
+    if (/चल|गया|गई|दौड़|भाग|आया|आई/.test(line)) movement = "चलने या आने-जाने की गतिविधि";
+    if (/बैठ|उठा|खड़ा/.test(line)) movement = "बैठने या खड़े होने की गतिविधि";
+    if (/देखा|देखने|नजर/.test(line)) movement = "देखने और सिर घुमाने की गतिविधि";
+    if (/हँस|मुस्कुरा/.test(line)) movement = "हँसने और मुस्कुराने की गतिविधि";
+    if (/रोया|रोने|आँसू/.test(line)) movement = "उदास चेहरे का भाव";
+
+    const scene = document.createElement("div");
+    scene.style.cssText = "background:#252d42;padding:12px;margin:10px 0;border-radius:9px;";
+    const heading = document.createElement("h4");
+    heading.textContent = "सीन " + (index + 1);
+    const dialogue = document.createElement("p");
+    dialogue.textContent = line;
+    const details = document.createElement("p");
+    details.textContent = "लोकेशन: " + place + " | भाव: " + (emotion ? emotion.name : "सामान्य") + " | गतिविधि: " + movement;
+    scene.append(heading, dialogue, details);
+    output.appendChild(scene);
+  });
+
+  const characterInfo = document.createElement("p");
+  characterInfo.textContent = "पहचाने गए किरदार: " + (Array.from(characters).join(", ") || "अभी कोई नाम नहीं मिला");
+  output.appendChild(characterInfo);
+}
+                      </script>
 </body>
 </html>
