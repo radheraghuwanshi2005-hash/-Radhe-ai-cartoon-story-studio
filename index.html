@@ -555,5 +555,152 @@ function generateAutoScenes() {
   output.appendChild(characterInfo);
 }
                       </script>
+ 
+<section id="directVideoMaker" style="background:#171727;color:white;padding:16px;border-radius:14px;margin:20px 0">
+  <h2>🎬 Direct Cartoon Video Maker</h2>
+  <p>अपनी पूरी कहानी डालें और वीडियो बनाएँ।</p>
+  <textarea id="dvmStory" placeholder="यहाँ अपनी पूरी हिंदी कहानी लिखें..." style="width:100%;height:150px;padding:12px;border-radius:8px"></textarea>
+  <button id="dvmStart" style="background:#7457ee;color:white;padding:13px;border:0;border-radius:8px;margin-top:10px;width:100%">🎥 Generate Video</button>
+  <p id="dvmStatus">वीडियो बनाने के लिए कहानी लिखें।</p>
+  <canvas id="dvmCanvas" width="1280" height="720" style="width:100%;background:#222;border-radius:10px"></canvas>
+  <a id="dvmDownload" style="display:none;color:#9fdcff;font-size:18px" download="cartoon-story.webm">⬇️ वीडियो डाउनलोड करें</a>
+</section>
+
+<script>
+(() => {
+ const story = document.getElementById("dvmStory");
+ const start = document.getElementById("dvmStart");
+ const status = document.getElementById("dvmStatus");
+ const canvas = document.getElementById("dvmCanvas");
+ const ctx = canvas.getContext("2d");
+ const download = document.getElementById("dvmDownload");
+ let animationId;
+
+ function drawScene(line, index, frame) {
+   const night = /रात|अंधेरा|भूत|डर|जंगल/.test(line);
+   const sad = /रोया|दुख|उदास|आँसू/.test(line);
+   const happy = /खुश|हँसा|मुस्कुराया/.test(line);
+   const bg = night ? "#172039" : sad ? "#52647c" : happy ? "#f2bd65" : "#83c9d9";
+
+   ctx.fillStyle = bg;
+   ctx.fillRect(0,0,1280,720);
+
+   ctx.fillStyle = night ? "#f5e7a5" : "#ffe8a0";
+   ctx.beginPath(); ctx.arc(1080,110,55,0,Math.PI*2); ctx.fill();
+
+   ctx.fillStyle = night ? "#172b25" : "#438b54";
+   ctx.fillRect(0,520,1280,200);
+
+   for(let i=0;i<5;i++){
+     ctx.fillStyle = night ? "#183b36" : "#397d49";
+     ctx.beginPath();
+     ctx.moveTo(i*280+20,520);
+     ctx.lineTo(i*280+100,290);
+     ctx.lineTo(i*280+180,520);
+     ctx.fill();
+   }
+
+   const x = 300 + Math.sin(frame/12)*45;
+   const y = 440 + Math.abs(Math.sin(frame/7))*12;
+
+   ctx.fillStyle="#f0bd91";
+   ctx.beginPath(); ctx.arc(x,y-115,48,0,Math.PI*2); ctx.fill();
+
+   ctx.fillStyle="#263b72";
+   ctx.fillRect(x-42,y-65,84,115);
+
+   ctx.strokeStyle="#f0bd91";
+   ctx.lineWidth=18;
+   ctx.beginPath();
+   ctx.moveTo(x-35,y-35); ctx.lineTo(x-75,y+10+Math.sin(frame/5)*18);
+   ctx.moveTo(x+35,y-35); ctx.lineTo(x+75,y+10-Math.sin(frame/5)*18);
+   ctx.stroke();
+
+   ctx.strokeStyle="#292929";
+   ctx.lineWidth=16;
+   ctx.beginPath();
+   ctx.moveTo(x-20,y+50); ctx.lineTo(x-25+Math.sin(frame/5)*15,y+110);
+   ctx.moveTo(x+20,y+50); ctx.lineTo(x+25-Math.sin(frame/5)*15,y+110);
+   ctx.stroke();
+
+   ctx.fillStyle="#222";
+   ctx.beginPath(); ctx.arc(x-16,y-122,5,0,Math.PI*2);
+   ctx.arc(x+16,y-122,5,0,Math.PI*2); ctx.fill();
+
+   ctx.fillStyle="white";
+   ctx.fillRect(55,570,1170,105);
+   ctx.fillStyle="#171727";
+   ctx.font="bold 27px sans-serif";
+   ctx.textAlign="center";
+   const words=line.split(" ");
+   let row="", rows=[];
+   words.forEach(word=>{
+     if(ctx.measureText(row+" "+word).width>1080){
+       rows.push(row); row=word;
+     } else row += (row?" ":"")+word;
+   });
+   if(row) rows.push(row);
+   rows.slice(0,2).forEach((r,i)=>ctx.fillText(r,640,615+i*35));
+
+   ctx.textAlign="left";
+   ctx.fillStyle="white";
+   ctx.font="22px sans-serif";
+   ctx.fillText("Scene "+(index+1),55,55);
+ }
+
+ start.addEventListener("click", async () => {
+   const lines=story.value.split(/[।!?]+/).map(s=>s.trim()).filter(Boolean);
+   if(!lines.length){status.textContent="पहले कहानी लिखें।";return;}
+   if(!canvas.captureStream || !window.MediaRecorder){
+     status.textContent="इस ब्राउज़र में वीडियो रिकॉर्डिंग उपलब्ध नहीं है।";return;
+   }
+
+   const mime=["video/webm;codecs=vp9","video/webm;codecs=vp8","video/webm"].find(t=>MediaRecorder.isTypeSupported(t));
+   if(!mime){status.textContent="इस मोबाइल ब्राउज़र में WebM रिकॉर्डिंग समर्थित नहीं है।";return;}
+
+   start.disabled=true;
+   download.style.display="none";
+   status.textContent="वीडियो बन रहा है... कृपया पेज खुला रखें।";
+
+   const stream=canvas.captureStream(24);
+   let recorder;
+   try { recorder=new MediaRecorder(stream,{mimeType:mime}); }
+   catch(e){status.textContent="रिकॉर्डिंग शुरू नहीं हो सकी।";start.disabled=false;return;}
+
+   const chunks=[];
+   recorder.ondataavailable=e=>{if(e.data.size)chunks.push(e.data);};
+   recorder.onstop=()=>{
+     const blob=new Blob(chunks,{type:mime});
+     const url=URL.createObjectURL(blob);
+     download.href=url;
+     download.style.display="block";
+     status.textContent="वीडियो तैयार है! नीचे डाउनलोड करें।";
+     start.disabled=false;
+     stream.getTracks().forEach(t=>t.stop());
+   };
+
+   recorder.start();
+   let index=0, frame=0;
+   const framesPerScene=96;
+
+   function render(){
+     drawScene(lines[index],index,frame);
+     frame++;
+     if(frame>=framesPerScene){
+       frame=0; index++;
+       if(index>=lines.length){
+         drawScene(lines[lines.length-1],lines.length-1,0);
+         cancelAnimationFrame(animationId);
+         recorder.stop();
+         return;
+       }
+     }
+     animationId=requestAnimationFrame(render);
+   }
+   render();
+ });
+})();
+</script>
+  
 </body>
 </html>
